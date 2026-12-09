@@ -17,7 +17,7 @@ env:
   APP_DIR: '/root/ferraco-crm'
   APP_PORT: '3050'
   COMPOSE_PROJECT: 'ferraco'
-  DOMAIN: 'metalurgicaferraco.com'
+  DOMAIN: 'base.metalurgicaferraco.com.br'
   # T-12 (F-03/F-27/F-66/F-67/F-68): a imagem passa a ser construida no runner
   # e publicada no GHCR. O nome precisa ser minusculo — o Docker rejeita tags
   # com maiuscula, e o owner do repositorio as tem.
@@ -444,8 +444,8 @@ jobs:
           # Segredos ja carregados no inicio deste script (T-35).
           echo "✅ Segredos carregados de /root/ferraco-secrets/.env"
 
-          export CORS_ORIGIN="https://${{ env.DOMAIN }},http://${{ env.VPS_HOST }}:${{ env.APP_PORT }}"
-          export ALLOWED_ORIGINS="https://${{ env.DOMAIN }},http://${{ env.VPS_HOST }}:${{ env.APP_PORT }}"
+          export CORS_ORIGIN="https://${{ env.DOMAIN }},https://www.metalurgicaferraco.com.br,https://metalurgicaferraco.com.br"
+          export ALLOWED_ORIGINS="https://${{ env.DOMAIN }},https://www.metalurgicaferraco.com.br,https://metalurgicaferraco.com.br"
           export LOG_LEVEL=info
           export NODE_ENV=production
 

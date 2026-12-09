@@ -1,4 +1,5 @@
 import { PrismaClient } from '@prisma/client';
+import { randomBytes } from 'crypto';
 import { hashPassword } from '../src/utils/password';
 
 const prisma = new PrismaClient();
@@ -105,8 +106,15 @@ async function main() {
 
   // Create Users
   console.log('👤 Creating users...');
-  const adminPassword = await hashPassword('Admin@123456');
-  const userPassword = await hashPassword('User@123456');
+  // Em producao as senhas padrao (publicadas no repositorio) nunca sao usadas:
+  // admin usa SEED_ADMIN_PASSWORD ou uma senha aleatoria impressa uma vez; as
+  // contas de exemplo ficam com senha aleatoria que ninguem conhece.
+  const isProd = process.env.NODE_ENV === 'production';
+  const randomPassword = () => randomBytes(18).toString('base64url') + '#9a';
+  const adminPlain = process.env.SEED_ADMIN_PASSWORD || (isProd ? randomPassword() : 'Admin@123456');
+  const userPlain = isProd ? randomPassword() : 'User@123456';
+  const adminPassword = await hashPassword(adminPlain);
+  const userPassword = await hashPassword(userPlain);
 
   const adminUser = await prisma.user.create({
     data: {
@@ -787,11 +795,13 @@ Equipe {{company.name}}`,
   console.log('✅ 5 automation templates created/updated');
 
   console.log('\n🔐 Login credentials:');
-  console.log('  Admin:      admin@ferraco.com / Admin@123456');
-  console.log('  Manager:    manager@ferraco.com / User@123456');
-  console.log('  Vendedor:   vendedor@ferraco.com / User@123456');
-  console.log('  Consultor:  consultor@ferraco.com / User@123456');
-  console.log('  Suporte:    suporte@ferraco.com / User@123456');
+  if (isProd && !process.env.SEED_ADMIN_PASSWORD) {
+    console.log(`  Admin: admin@ferraco.com / ${adminPlain}  (troque no primeiro acesso)`);
+  } else if (!isProd) {
+    console.log('  Admin: admin@ferraco.com / Admin@123456 · demais contas: User@123456');
+  } else {
+    console.log('  Admin: admin@ferraco.com / (SEED_ADMIN_PASSWORD)');
+  }
 
   // ============================================================================
   // 📚 Template Library - Biblioteca Centralizada de Templates

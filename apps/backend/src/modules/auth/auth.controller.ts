@@ -5,7 +5,6 @@ import { validatePasswordStrength } from '../../utils/password';
 import {
   successResponse,
   errorResponse,
-  createdResponse,
   unauthorizedResponse,
   badRequestResponse
 } from '../../utils/response';
@@ -34,35 +33,6 @@ export class AuthController {
       successResponse(res, result, 'Login successful');
     } catch (error) {
       errorResponse(res, error instanceof Error ? error.message : 'Login failed');
-    }
-  }
-
-  /**
-   * POST /api/auth/register
-   * User registration
-   */
-  async register(req: Request, res: Response): Promise<void> {
-    try {
-      const { username, email, password, name, role } = req.body;
-
-      // Validate password strength
-      const passwordValidation = validatePasswordStrength(password);
-      if (!passwordValidation.valid) {
-        badRequestResponse(res, 'Weak password', passwordValidation.errors);
-        return;
-      }
-
-      const result = await authService.register({
-        username,
-        email,
-        password,
-        name,
-        role,
-      });
-
-      createdResponse(res, result, 'Registration successful');
-    } catch (error) {
-      errorResponse(res, error instanceof Error ? error.message : 'Registration failed');
     }
   }
 

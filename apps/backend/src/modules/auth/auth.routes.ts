@@ -5,7 +5,6 @@ import { validate } from '../../middleware/validation';
 import { authLimiter } from '../../middleware/rateLimit';
 import {
   LoginSchema,
-  RegisterSchema,
   ChangePasswordSchema,
   RefreshTokenSchema,
   ForgotPasswordSchema,
@@ -31,13 +30,9 @@ router.post(
   authController.login.bind(authController)
 );
 
-// POST /api/auth/register
-router.post(
-  '/register',
-  authLimiter,
-  validate({ body: RegisterSchema }),
-  authController.register.bind(authController)
-);
+// Sem POST /api/auth/register: era publica e aceitava `role: ADMIN`, entao
+// qualquer visitante virava administrador. Usuarios sao criados so por ADMIN
+// autenticado, em POST /api/users.
 
 // POST /api/auth/refresh
 router.post(

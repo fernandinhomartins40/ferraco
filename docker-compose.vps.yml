@@ -44,7 +44,9 @@ services:
     # da raiz, que mantem a secao `build:`.
     image: ferraco-crm:latest
     ports:
-      - "3050:3050"
+      # So o nginx do host (127.0.0.1) fala com o app; antes a 3050 ficava
+      # aberta na internet, sem HTTPS (login trafegava em claro).
+      - "127.0.0.1:3050:3050"
     environment:
       NODE_ENV: production
       PORT: 3000
@@ -73,8 +75,8 @@ services:
       # habilitadas no CORS isso permitiria a um site de terceiros chamar a API
       # com o cookie/token do usuario logado. Os dominios reais sao conhecidos,
       # entao o default passa a ser eles — nao o curinga.
-      CORS_ORIGIN: ${CORS_ORIGIN:-https://www.metalurgicaferraco.com.br}
-      ALLOWED_ORIGINS: ${ALLOWED_ORIGINS:-https://www.metalurgicaferraco.com.br,https://metalurgicaferraco.com.br,https://www.metalurgicaferraco.com,https://metalurgicaferraco.com}
+      CORS_ORIGIN: ${CORS_ORIGIN:-https://base.metalurgicaferraco.com.br,https://www.metalurgicaferraco.com.br,https://metalurgicaferraco.com.br}
+      ALLOWED_ORIGINS: ${ALLOWED_ORIGINS:-https://base.metalurgicaferraco.com.br,https://www.metalurgicaferraco.com.br,https://metalurgicaferraco.com.br}
 
       # Logs
       LOG_LEVEL: ${LOG_LEVEL:-info}

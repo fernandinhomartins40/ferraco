@@ -46,9 +46,9 @@
     <!-- Numy CRM Tracking (apenas em produção) -->
     <script>
       // Só carrega tracking em produção (domínio correto)
-      if (window.location.hostname === 'metalurgicaferraco.com.br' || window.location.hostname === 'www.metalurgicaferraco.com.br') {
+      if (/(^|\.)metalurgicaferraco\.com\.br$/.test(window.location.hostname)) {
         window._dtrack = {
-          domains: ["metalurgicaferraco.com.br", "www.metalurgicaferraco.com"],
+          domains: ["metalurgicaferraco.com.br", "www.metalurgicaferraco.com.br", "base.metalurgicaferraco.com.br"],
           sessionHistory: false
         };
 

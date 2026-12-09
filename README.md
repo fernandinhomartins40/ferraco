@@ -426,15 +426,8 @@ docker exec ferraco-crm-vps sh -c "cd /app/backend && npx prisma db seed"
 
 ### Credenciais Padrão (após seed)
 
-| Role | Email | Senha | Permissões |
-|------|-------|-------|------------|
-| ADMIN | admin@ferraco.com | Admin@123456 | Completas |
-| MANAGER | manager@ferraco.com | User@123456 | Gestão |
-| SALES | vendedor@ferraco.com | User@123456 | Vendas |
-| CONSULTANT | consultor@ferraco.com | User@123456 | Consultoria |
-| SUPPORT | suporte@ferraco.com | User@123456 | Suporte |
-
-⚠️ **Altere todas as senhas em produção!**
+Em desenvolvimento o seed cria `admin@ferraco.com` e contas de exemplo com senhas fixas (veja `prisma/seed.ts`).
+Em produção a senha do admin vem de `SEED_ADMIN_PASSWORD` ou é gerada aleatoriamente e impressa uma vez no log do seed.
 
 Veja [CREDENCIAIS.md](CREDENCIAIS.md) para detalhes completos.
 
