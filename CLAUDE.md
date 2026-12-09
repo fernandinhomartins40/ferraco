@@ -10,7 +10,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - **Frontend**: React 18 + TypeScript + Vite + Tailwind CSS + shadcn/ui + Socket.IO client
 - **Backend**: Node.js + Express + TypeScript + Prisma ORM + Socket.IO server
 - **Database**: PostgreSQL (production) / SQLite (development)
-- **WhatsApp**: WPPConnect (migrated from Venom Bot for better stability)
+- **WhatsApp**: whatsapp-web.js (Puppeteer/Chromium) in `services/whatsappWebJS.service.ts` (earlier WPPConnect/Venom were dropped)
 - **Monorepo**: npm workspaces
 
 ## Architecture
@@ -28,13 +28,13 @@ ferraco/
 
 ### WhatsApp Integration - Stateless Architecture (2025)
 The system uses a **stateless architecture** for WhatsApp:
-- Messages and conversations are fetched **directly from WhatsApp** via WPPConnect (no PostgreSQL persistence)
+- Messages and conversations are fetched **directly from WhatsApp** via whatsapp-web.js (no PostgreSQL persistence)
 - PostgreSQL stores **only metadata** (tags, leadId, notes)
 - Real-time updates via Socket.IO
 - On-demand fetching ensures data consistency
 
 **Key Services:**
-- `whatsappService.ts` - Core WPPConnect integration, session management
+- `whatsappWebJS.service.ts` - Core whatsapp-web.js integration, session management; starts in background (API must not wait for it)
 - `whatsappServiceExtended.ts` - Extended WhatsApp operations
 - `whatsappChatService.ts` - Chat/conversation management
 - `whatsappListeners.ts` - Event handlers for incoming messages
@@ -197,7 +197,8 @@ docker build -t ferraco-crm .
 ### Common Issues
 - **QR Code not showing**: Check Socket.IO connection, verify frontend is subscribed to `whatsapp:qr` event
 - **Messages not syncing**: Stateless architecture - messages are fetched on-demand from WhatsApp, not stored locally
-- **Connection loops**: WPPConnect handles reconnection internally, check logs for authentication failures
+- **Connection loops**: whatsapp-web.js reconnection is handled in `whatsappWebJS.service.ts`; check logs for authentication failures
+- **Sender `@lid`**: WhatsApp may send `<id>@lid` instead of the phone; `resolveSenderId` in `whatsappListeners.ts` maps it to `<phone>@c.us`
 
 ## Deployment
 
@@ -213,6 +214,11 @@ Required secrets in GitHub Actions:
 - `DATABASE_URL` - PostgreSQL connection string
 - `VPS_PASSWORD` - SSH password for deployment
 - `JWT_SECRET` - Production JWT secret (min 32 chars)
+
+### Domains
+- Official site: `https://base.metalurgicaferraco.com.br` (www and root 301 to it; host nginx vhost `/etc/nginx/sites-available/ferraco`)
+- Product pages: `/produtos/<slug>` and `<slug>.metalurgicaferraco.com.br` (DNS wildcard `*` at Hostinger; cert `ferraco-produtos` kept by `scripts/vps/ferraco-product-certs.sh` via cron on the host)
+- SEO HTML (title/og/canonical) and `sitemap.xml` come from `apps/backend/src/routes/seo.routes.ts`; slug = product name without accents
 
 ### Ports
 - Frontend (dev): 3000 (Vite dev server)

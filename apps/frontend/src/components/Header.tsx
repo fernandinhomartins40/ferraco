@@ -3,6 +3,7 @@ import { Menu, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import logoFerraco from "@/assets/logo-ferraco.webp";
 import type { HeaderConfig } from "@/types/landingPage";
+import { SITE_URL } from "@/lib/productSlug";
 
 interface HeaderProps {
   onLeadModalOpen: () => void;
@@ -44,6 +45,9 @@ const Header = ({ onLeadModalOpen, config }: HeaderProps) => {
     const element = document.querySelector(href);
     if (element) {
       element.scrollIntoView({ behavior: "smooth" });
+    } else if (href.startsWith("#")) {
+      // Página de produto não tem as seções da home: abre a home oficial na seção
+      window.location.href = `${SITE_URL}/${href}`;
     }
   };
 
