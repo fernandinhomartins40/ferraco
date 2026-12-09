@@ -99,7 +99,7 @@ Cada volume declarado, confrontado com quem realmente o usa no código.
 
 ### Bind mounts
 
-**Produção:** nenhum. Os 5 volumes são **nomeados** — decisão correta, documentada em [MIGRACAO-NAMED-VOLUMES.md](../MIGRACAO-NAMED-VOLUMES.md). Named volumes sobrevivem a `docker compose down` e não dependem de caminho do host. **Evidência positiva.**
+**Produção:** nenhum. Os 5 volumes são **nomeados** — decisão correta, documentada em [MIGRACAO-NAMED-VOLUMES.md](historico/MIGRACAO-NAMED-VOLUMES.md). Named volumes sobrevivem a `docker compose down` e não dependem de caminho do host. **Evidência positiva.**
 
 **Desenvolvimento:** `./apps/backend:/app` + `/app/node_modules` (anonymous volume para preservar os módulos do container). Padrão correto para hot-reload. `AUDITED`
 

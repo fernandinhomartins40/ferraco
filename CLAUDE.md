@@ -199,6 +199,9 @@ docker build -t ferraco-crm .
 - **Messages not syncing**: Stateless architecture - messages are fetched on-demand from WhatsApp, not stored locally
 - **Connection loops**: whatsapp-web.js reconnection is handled in `whatsappWebJS.service.ts`; check logs for authentication failures
 - **Sender `@lid`**: WhatsApp may send `<id>@lid` instead of the phone; `resolveSenderId` in `whatsappListeners.ts` maps it to `<phone>@c.us`
+- **Finding a lead by phone**: leads are stored as `+55...`; use `findLeadsByPhone` (`whatsappListeners.ts`), never `where: { phone }` with WhatsApp digits
+- **Opt-out**: a message that is only "sair"/"parar"/"stop"/... sets `Lead.whatsappOptOutAt`; automations and recurrences skip that lead
+- **Backups**: daily on the VPS by `scripts/vps/ferraco-backup.sh` (cron `/etc/cron.d/ferraco-backup`, 14 days in `/root/ferraco-backups-diarios`, test restore on Sundays)
 
 ## Deployment
 

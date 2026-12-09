@@ -429,7 +429,6 @@ docker exec ferraco-crm-vps sh -c "cd /app/backend && npx prisma db seed"
 Em desenvolvimento o seed cria `admin@ferraco.com` e contas de exemplo com senhas fixas (veja `prisma/seed.ts`).
 Em produção a senha do admin vem de `SEED_ADMIN_PASSWORD` ou é gerada aleatoriamente e impressa uma vez no log do seed.
 
-Veja [CREDENCIAIS.md](CREDENCIAIS.md) para detalhes completos.
 
 ### Configuração JWT
 
@@ -566,7 +565,6 @@ git push origin main
 ### Arquivos de Referência
 
 - **[CLAUDE.md](CLAUDE.md)** - Guia para Claude Code (arquitetura, comandos, padrões)
-- **[CREDENCIAIS.md](CREDENCIAIS.md)** - Usuários de teste e configuração de acesso
 
 ### Database Schema
 

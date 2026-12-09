@@ -32,15 +32,12 @@ const ChatArea = ({ conversationId, onBack }: ChatAreaProps) => {
   const [conversation, setConversation] = useState<Conversation | null>(null);
   const [messages, setMessages] = useState<Message[]>([]);
   const [isLoading, setIsLoading] = useState(true);
-  const [isTyping, setIsTyping] = useState(false);
-  const [isRecording, setIsRecording] = useState(false);
   const [replyingTo, setReplyingTo] = useState<Message | null>(null);
   const [forwardingMessage, setForwardingMessage] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [showSearch, setShowSearch] = useState(false);
 
   const scrollRef = useRef<HTMLDivElement>(null);
-  const typingTimeoutRef = useRef<NodeJS.Timeout | null>(null);
 
   // ✅ Helper: Mapear message.type do WPPConnect para tipo do MediaViewer
   const getMediaType = (message: Message): 'image' | 'video' | 'audio' | 'ptt' | 'document' | 'sticker' => {
@@ -185,7 +182,7 @@ const ChatArea = ({ conversationId, onBack }: ChatAreaProps) => {
     onNewMessage: (message) => {
       if (message.conversationId === conversationId) {
         console.log('📩 Nova mensagem recebida:', message);
-        setMessages((prev) => [...prev, message]);
+        setMessages((prev) => (prev.some((m) => m.id === message.id) ? prev : [...prev, message]));
       }
     },
     onMessageStatus: (data) => {
@@ -206,25 +203,6 @@ const ChatArea = ({ conversationId, onBack }: ChatAreaProps) => {
         });
       });
     },
-    onTyping: (data) => {
-      const contactId = conversation?.contact.phone.replace(/\D/g, '');
-      const typingContactId = data.contactId.replace(/\D/g, '').replace(/@c\.us$/, '');
-
-      if (contactId === typingContactId) {
-        setIsTyping(data.isTyping);
-        setIsRecording(data.isRecording);
-
-        if (data.isTyping || data.isRecording) {
-          if (typingTimeoutRef.current) {
-            clearTimeout(typingTimeoutRef.current);
-          }
-          typingTimeoutRef.current = setTimeout(() => {
-            setIsTyping(false);
-            setIsRecording(false);
-          }, 5000);
-        }
-      }
-    },
     onReaction: (data) => {
       setMessages((prev) =>
         prev.map((msg) =>
@@ -244,35 +222,6 @@ const ChatArea = ({ conversationId, onBack }: ChatAreaProps) => {
       console.log('🗑️ Mensagem deletada:', data);
       setMessages((prev) => prev.filter((msg) => msg.id !== data.messageId));
       toast.info('Mensagem deletada');
-    },
-    onMessageEdited: (data) => {
-      console.log('✏️ Mensagem editada:', data);
-      setMessages((prev) =>
-        prev.map((msg) =>
-          msg.id === data.messageId
-            ? { ...msg, content: data.newContent }
-            : msg
-        )
-      );
-    },
-    onPresence: (data) => {
-      const contactId = conversation?.contact.phone.replace(/\D/g, '');
-      const presenceContactId = data.contactId.replace(/\D/g, '').replace(/@c\.us$/, '');
-
-      if (contactId === presenceContactId) {
-        setIsTyping(data.isTyping);
-        setIsRecording(data.isRecording);
-
-        if (data.isTyping || data.isRecording) {
-          if (typingTimeoutRef.current) {
-            clearTimeout(typingTimeoutRef.current);
-          }
-          typingTimeoutRef.current = setTimeout(() => {
-            setIsTyping(false);
-            setIsRecording(false);
-          }, 5000);
-        }
-      }
     },
   });
 
@@ -539,13 +488,7 @@ const ChatArea = ({ conversationId, onBack }: ChatAreaProps) => {
 
           <div className="min-w-0 flex-1">
             <h2 className="font-semibold truncate">{getDisplayName(conversation.contact)}</h2>
-            {isTyping || isRecording ? (
-              <p className="text-sm text-green-600 italic animate-pulse">
-                {isRecording ? '🎤 Gravando áudio...' : '⌨️ Digitando...'}
-              </p>
-            ) : (
-              <p className="text-sm text-gray-500 truncate">{conversation.contact.phone}</p>
-            )}
+            <p className="text-sm text-gray-500 truncate">{conversation.contact.phone}</p>
           </div>
         </div>
 

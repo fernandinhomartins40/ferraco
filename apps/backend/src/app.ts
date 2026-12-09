@@ -56,7 +56,12 @@ export function createApp(): Application {
 
   // Security middlewares
   app.use(helmet({
-    contentSecurityPolicy: false, // Desabilita CSP para permitir Swagger UI
+    // CSP sem limitar scripts: GTM, Pixel e Numy carregam tags de terceiros escolhidas pela
+    // agência, e o Swagger usa estilo inline. Bloqueia clickjacking, plugins e <base> trocado.
+    contentSecurityPolicy: {
+      useDefaults: false,
+      directives: { frameAncestors: ["'self'"], objectSrc: ["'none'"], baseUri: ["'self'"] },
+    },
     crossOriginEmbedderPolicy: false,
     crossOriginOpenerPolicy: false,
     crossOriginResourcePolicy: false,

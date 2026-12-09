@@ -689,6 +689,15 @@ export class WhatsAppAutomationService {
     const lead = automation.lead;
     const phone = lead.phone;
 
+    if (lead.whatsappOptOutAt) {
+      await prisma.whatsAppAutomation.update({
+        where: { id: automationId },
+        data: { status: 'CANCELLED', error: 'Lead pediu para sair' },
+      });
+      logger.info(`🚫 Automação ${automationId} cancelada: lead pediu para sair`);
+      return;
+    }
+
     // 🛡️ PROTEÇÃO ANTI-SPAM: Verificar se pode enviar
     const antiSpamCheck = await whatsappAntiSpamService.canSendMessage(phone, automationId);
 

@@ -13,7 +13,7 @@ import { Server as SocketIOServer } from 'socket.io';
 import * as fs from 'fs';
 import * as path from 'path';
 import QRCode from 'qrcode';
-import { setupWhatsAppListeners, removeWhatsAppListeners } from './whatsappListeners';
+import { setupWhatsAppListeners, removeWhatsAppListeners, mapAckToStatus } from './whatsappListeners';
 import { brazilianPhoneNormalizer } from './brazilianPhoneNormalizer.service';
 
 interface FormattedMessage {
@@ -971,7 +971,7 @@ class WhatsAppWebJSService {
       mediaUrl, // ✅ NOVO: URL da mídia em base64
       mediaType, // ✅ NOVO: Tipo MIME da mídia
       ack: msg.ack || 0,
-      status: this.mapAckToStatus(msg.ack),
+      status: mapAckToStatus(msg.ack),
       contact: {
         id: contact?.id?._serialized || msg.from,
         phone: contact?.id?.user || msg.from.replace('@c.us', '').replace('@g.us', ''),
@@ -1049,28 +1049,6 @@ class WhatsAppWebJSService {
     logger.info(`🔢 formatPhoneNumber - Result: "${result}"`);
 
     return result;
-  }
-
-  /**
-   * Mapear ACK para status
-   */
-  private mapAckToStatus(ack?: number): string {
-    switch (ack) {
-      case 0:
-        return 'ERROR';
-      case 1:
-        return 'PENDING';
-      case 2:
-        return 'SENT';
-      case 3:
-        return 'DELIVERED';
-      case 4:
-        return 'READ';
-      case 5:
-        return 'PLAYED';
-      default:
-        return 'SENT';
-    }
   }
 
   /**

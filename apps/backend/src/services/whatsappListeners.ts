@@ -374,12 +374,21 @@ async function handleIncomingMessage(client: Client, message: WWebMessage, io: S
   // Agora vai só para quem está inscrito na conversa.
   io.to(`conversation:${message.from}`).emit('whatsapp:new_message', formattedMessage);
 
-  // Processar com bot do WhatsApp (se houver sessão ativa)
-  try {
-    await whatsappBotService.processUserMessage(senderId, message.body || '');
-  } catch (error) {
-    // Falha silenciosa - não há sessão de bot ativa para este contato
-    logger.debug('Mensagem não processada pelo bot (sem sessão ativa)');
+  if (isOptOutMessage(message.body)) {
+    // "sair"/"parar": tira o lead das automações e não passa pelo bot
+    try {
+      await registerOptOut(client, message.from, senderId);
+    } catch (error) {
+      logger.error('❌ Erro ao registrar pedido de saída:', error);
+    }
+  } else {
+    // Processar com bot do WhatsApp (se houver sessão ativa)
+    try {
+      await whatsappBotService.processUserMessage(senderId, message.body || '');
+    } catch (error) {
+      // Falha silenciosa - não há sessão de bot ativa para este contato
+      logger.debug('Mensagem não processada pelo bot (sem sessão ativa)');
+    }
   }
 
   // Salvar comunicação no banco de dados (opcional)
@@ -413,9 +422,7 @@ async function saveCommunicationToDatabase(message: any): Promise<void> {
     }
 
     // Buscar lead existente (NÃO criar automaticamente)
-    const lead = await prisma.lead.findFirst({
-      where: { phone },
-    });
+    const [lead] = await findLeadsByPhone(phone);
 
     // ❌ CORREÇÃO CRÍTICA: NÃO criar lead automaticamente
     // Se o lead não existe, apenas registrar no log e ignorar
@@ -448,6 +455,46 @@ async function saveCommunicationToDatabase(message: any): Promise<void> {
   } catch (error) {
     logger.error('❌ Erro ao salvar comunicação:', error);
   }
+}
+
+const OPT_OUT_WORDS = new Set(['sair', 'parar', 'pare', 'stop', 'cancelar', 'descadastrar', 'remover']);
+
+/** A mensagem inteira é um pedido de saída ("Sair", "PARAR!"); frases comuns não contam. */
+export function isOptOutMessage(body: string | undefined): boolean {
+  const word = (body || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z]/g, '');
+  return OPT_OUT_WORDS.has(word);
+}
+
+/**
+ * DDD + 8 últimos dígitos. Iguala "+5511999998888", "5511999998888@c.us" e o
+ * mesmo número sem o 9º dígito; os leads são gravados como "+55...".
+ */
+export function phoneKey(phone: string): string {
+  const digits = phone.replace(/@.*$/, '').replace(/\D/g, '').replace(/^55(?=\d{10,11}$)/, '');
+  return digits.slice(0, 2) + digits.slice(-8);
+}
+
+export async function findLeadsByPhone(phone: string) {
+  const digits = phone.replace(/@.*$/, '').replace(/\D/g, '');
+  const candidates = await prisma.lead.findMany({ where: { phone: { endsWith: digits.slice(-8) } } });
+  return candidates.filter((lead) => phoneKey(lead.phone) === phoneKey(digits));
+}
+
+async function registerOptOut(client: Client, chatId: string, senderId: string): Promise<void> {
+  const leads = (await findLeadsByPhone(senderId)).filter((lead) => !lead.whatsappOptOutAt);
+  if (leads.length === 0) return; // não é lead, ou já tinha saído
+
+  const ids = leads.map((lead) => lead.id);
+  await prisma.lead.updateMany({ where: { id: { in: ids } }, data: { whatsappOptOutAt: new Date() } });
+  await prisma.whatsAppAutomation.updateMany({
+    where: { leadId: { in: ids }, status: 'PENDING' },
+    data: { status: 'CANCELLED', error: 'Lead pediu para sair' },
+  });
+  await client.sendMessage(
+    chatId,
+    'Pronto, você não vai mais receber mensagens automáticas nossas. Se quiser falar com a gente, é só mandar uma mensagem por aqui.'
+  );
+  logger.info(`🚫 Lead(s) ${ids.join(', ')} pediram para sair das automações`);
 }
 
 /**
@@ -535,19 +582,18 @@ function isValidWhatsAppId(fromId: string): boolean {
 /**
  * Mapeia ACK para status legível
  */
-function mapAckToStatus(ack?: number): string {
+// Valores do whatsapp-web.js (MessageAck): -1 erro, 0 reloginho, 1 servidor, 2 celular, 3 lida, 4 ouvida.
+export function mapAckToStatus(ack?: number): string {
   switch (ack) {
-    case 0:
+    case -1:
       return 'ERROR';
-    case 1:
+    case 0:
       return 'PENDING';
     case 2:
-      return 'SENT';
-    case 3:
       return 'DELIVERED';
-    case 4:
+    case 3:
       return 'READ';
-    case 5:
+    case 4:
       return 'PLAYED';
     default:
       return 'SENT';

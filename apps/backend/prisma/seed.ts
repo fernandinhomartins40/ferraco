@@ -601,16 +601,17 @@ Até breve!`,
   console.log('  - 3 Generic Message Templates (modal_orcamento, human_contact_request, generic_inquiry)');
 
   // Create default Landing Page Config
+  // title/subtitle sempre como { text }: os editores fazem `{ ...title, text }`, e uma string espalhada vira uma chave por letra
   console.log('\n🎨 Creating default landing page config...');
   await prisma.landingPageConfig.create({
     data: {
       header: JSON.stringify({ logo: { type: 'image', image: { url: '/assets/logo-ferraco.webp', alt: 'Ferraco Equipamentos', objectFit: 'contain' } }, menu: { items: [{ label: 'Início', href: '#inicio' }, { label: 'Sobre', href: '#sobre' }, { label: 'Produtos', href: '#produtos' }, { label: 'Experiência', href: '#experiencia' }, { label: 'Contato', href: '#contato' }] }, cta: { text: 'Solicitar Orçamento', variant: 'secondary' } }),
-      hero: JSON.stringify({ title: 'Equipamentos de Qualidade para o Agronegócio', subtitle: 'Soluções completas em equipamentos para pecuária leiteira', cta: { text: 'Solicitar Orçamento', variant: 'default' }, backgroundImage: { url: '/assets/hero-background.webp', alt: 'Ferraco', objectFit: 'cover' } }),
+      hero: JSON.stringify({ title: { text: 'Equipamentos de Qualidade para o Agronegócio' }, subtitle: { text: 'Soluções completas em equipamentos para pecuária leiteira' }, cta: { text: 'Solicitar Orçamento', variant: 'default' }, backgroundImage: { url: '/assets/hero-background.webp', alt: 'Ferraco', objectFit: 'cover' } }),
       marquee: JSON.stringify({ enabled: true, items: [{ id: '1', text: '🏆 Mais de 30 anos de experiência', icon: 'Award' }, { id: '2', text: '✨ Qualidade garantida', icon: 'Star' }, { id: '3', text: '🚚 Entrega rápida', icon: 'Truck' }, { id: '4', text: '💯 Satisfação do cliente', icon: 'ThumbsUp' }], speed: 30, backgroundColor: '#f3f4f6', textColor: '#1f2937', iconColor: '#0ea5e9' }),
-      about: JSON.stringify({ title: 'Sobre a Ferraco', content: 'Há mais de 30 anos no mercado oferecendo as melhores soluções.', image: { url: '/assets/about-image.webp', alt: 'Sobre', objectFit: 'cover' } }),
-      products: JSON.stringify({ title: 'Nossos Produtos', subtitle: 'Equipamentos de alta qualidade', items: [] }),
-      experience: JSON.stringify({ title: 'Nossa Experiência', stats: [{ value: '30+', label: 'Anos' }, { value: '5000+', label: 'Clientes' }, { value: '100%', label: 'Qualidade' }] }),
-      contact: JSON.stringify({ title: 'Contato', subtitle: 'Estamos prontos para atender', phone: '(11) 99999-9999', email: 'contato@ferraco.com', address: 'São Paulo, SP' }),
+      about: JSON.stringify({ title: { text: 'Sobre a Ferraco' }, content: 'Há mais de 30 anos no mercado oferecendo as melhores soluções.', image: { url: '/assets/about-image.webp', alt: 'Sobre', objectFit: 'cover' } }),
+      products: JSON.stringify({ title: { text: 'Nossos Produtos' }, subtitle: { text: 'Equipamentos de alta qualidade' }, items: [] }),
+      experience: JSON.stringify({ title: { text: 'Nossa Experiência' }, stats: [{ value: '30+', label: 'Anos' }, { value: '5000+', label: 'Clientes' }, { value: '100%', label: 'Qualidade' }] }),
+      contact: JSON.stringify({ title: { text: 'Contato' }, subtitle: { text: 'Estamos prontos para atender' }, phone: '(11) 99999-9999', email: 'contato@ferraco.com', address: 'São Paulo, SP' }),
       footer: JSON.stringify({ companyName: 'Ferraco Equipamentos', description: 'Soluções completas para pecuária', socialLinks: [] })
     }
   });

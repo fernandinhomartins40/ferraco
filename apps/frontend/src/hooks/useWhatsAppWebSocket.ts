@@ -22,18 +22,14 @@ interface WebSocketEvents {
   onNewMessage?: (message: Message) => void;
   onMessageStatus?: (data: { messageIds: string[]; status: string }) => void;
   onConversationUpdate?: (conversationId: string) => void;
-  onTyping?: (data: { contactId: string; isTyping: boolean; isRecording: boolean }) => void;
-  onPresence?: (data: { contactId: string; state: string; isOnline: boolean; isTyping: boolean; isRecording: boolean }) => void;
   onReaction?: (data: { messageId: string; emoji: string; timestamp: Date }) => void;
-  // ✅ NOVOS EVENTOS NATIVOS
   onMessageRevoked?: (data: { messageId: string; from: string; to: string }) => void;
-  onMessageEdited?: (data: { chatId: string; messageId: string; newContent: string; timestamp: Date }) => void;
-  onStateChange?: (state: string) => void;
 }
 
 export const useWhatsAppWebSocket = (events: WebSocketEvents) => {
   const socketRef = useRef<Socket | null>(null);
   const eventsRef = useRef(events);
+  const roomsRef = useRef(new Set<string>());
 
   useEffect(() => {
     eventsRef.current = events;
@@ -59,6 +55,8 @@ export const useWhatsAppWebSocket = (events: WebSocketEvents) => {
 
     socket.on('connect', () => {
       console.log('🔌 WebSocket conectado:', socket.id);
+      // Uma conexão nova não herda as salas da anterior.
+      roomsRef.current.forEach((id) => socket.emit('subscribe:conversation', id));
     });
 
     socket.on('disconnect', () => {
@@ -79,59 +77,32 @@ export const useWhatsAppWebSocket = (events: WebSocketEvents) => {
       }
     });
 
-    socket.on('message:new', (data) => {
-      if (eventsRef.current.onNewMessage) {
-        eventsRef.current.onNewMessage(data);
-      }
+    // Nomes e formatos abaixo são os que o backend emite (whatsappListeners.ts).
+    // Mensagens novas, inclusive as enviadas por nós (bot, automações, celular).
+    socket.on('whatsapp:message_create', (m) => {
+      const chatId = m.fromMe ? (m.to || m.from) : m.from;
+      eventsRef.current.onNewMessage?.({
+        ...m,
+        content: m.body || '',
+        conversationId: chatId,
+        status: m.fromMe ? 'PENDING' : 'DELIVERED',
+      });
     });
 
-    socket.on('message:status', (data) => {
-      if (eventsRef.current.onMessageStatus) {
-        eventsRef.current.onMessageStatus(data);
-      }
+    socket.on('whatsapp:message_ack', (data) => {
+      eventsRef.current.onMessageStatus?.({ messageIds: [data.messageId], status: data.status });
     });
 
     socket.on('conversation:update', (conversationId) => {
-      if (eventsRef.current.onConversationUpdate) {
-        eventsRef.current.onConversationUpdate(conversationId);
-      }
+      eventsRef.current.onConversationUpdate?.(conversationId);
     });
 
-    socket.on('whatsapp:typing', (data) => {
-      if (eventsRef.current.onTyping) {
-        eventsRef.current.onTyping(data);
-      }
+    socket.on('whatsapp:message_reaction', (data) => {
+      eventsRef.current.onReaction?.({ messageId: data.messageId, emoji: data.reaction, timestamp: new Date(data.timestamp) });
     });
 
-    socket.on('whatsapp:presence', (data) => {
-      if (eventsRef.current.onPresence) {
-        eventsRef.current.onPresence(data);
-      }
-    });
-
-    socket.on('whatsapp:reaction', (data) => {
-      if (eventsRef.current.onReaction) {
-        eventsRef.current.onReaction(data);
-      }
-    });
-
-    // ✅ NOVOS EVENTOS NATIVOS
-    socket.on('message:revoked', (data) => {
-      if (eventsRef.current.onMessageRevoked) {
-        eventsRef.current.onMessageRevoked(data);
-      }
-    });
-
-    socket.on('message:edited', (data) => {
-      if (eventsRef.current.onMessageEdited) {
-        eventsRef.current.onMessageEdited(data);
-      }
-    });
-
-    socket.on('whatsapp:state-change', (state) => {
-      if (eventsRef.current.onStateChange) {
-        eventsRef.current.onStateChange(state);
-      }
+    socket.on('whatsapp:message_revoked', (data) => {
+      eventsRef.current.onMessageRevoked?.({ messageId: data.messageId, from: data.chatId, to: '' });
     });
 
     return () => {
@@ -141,12 +112,14 @@ export const useWhatsAppWebSocket = (events: WebSocketEvents) => {
   }, []);
 
   const subscribeToConversation = (conversationId: string) => {
+    roomsRef.current.add(conversationId);
     if (socketRef.current) {
       socketRef.current.emit('subscribe:conversation', conversationId);
     }
   };
 
   const unsubscribeFromConversation = (conversationId: string) => {
+    roomsRef.current.delete(conversationId);
     if (socketRef.current) {
       socketRef.current.emit('unsubscribe:conversation', conversationId);
     }

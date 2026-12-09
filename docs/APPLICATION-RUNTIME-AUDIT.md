@@ -188,7 +188,7 @@ O laço captura erro por chat e continua (L806-809), em vez de falhar a lista in
 
 Com ciclos sobrepostos (F-86), dois ciclos podem selecionar o mesmo lead e **enviar a mesma mensagem duas vezes**. Não localizei marca de idempotência (`sentAt`, flag de processado) aplicada atomicamente antes do envio.
 
-**Risco de produto:** mensagem duplicada ao cliente final, o que em WhatsApp conta como spam e pode custar a conta. Interage com a proteção anti-spam documentada em [WHATSAPP_ANTI_SPAM_PROTECTION.md](../WHATSAPP_ANTI_SPAM_PROTECTION.md).
+**Risco de produto:** mensagem duplicada ao cliente final, o que em WhatsApp conta como spam e pode custar a conta. Interage com a proteção anti-spam documentada em [WHATSAPP_ANTI_SPAM_PROTECTION.md](historico/WHATSAPP_ANTI_SPAM_PROTECTION.md).
 
 **Proposta:** marcar a intenção de envio no banco **antes** de enviar, em transação, e filtrar por essa marca na seleção. **Status:** `PENDING` — exige rastrear o corpo de `processAutomations()` até o envio para confirmar se já há proteção.
 

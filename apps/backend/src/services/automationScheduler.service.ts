@@ -134,6 +134,7 @@ class AutomationSchedulerService {
       // Buscar todas as posições de leads que precisam ser processadas
       const positions = await prisma.automationLeadPosition.findMany({
         where: {
+          lead: { whatsappOptOutAt: null }, // lead que respondeu "sair" não recebe mais
           OR: [
             { nextScheduledAt: null }, // Nunca enviado
             { nextScheduledAt: { lte: new Date() } }, // Hora de enviar
