@@ -60,7 +60,12 @@ export function createApp(): Application {
     // agência, e o Swagger usa estilo inline. Bloqueia clickjacking, plugins e <base> trocado.
     contentSecurityPolicy: {
       useDefaults: false,
-      directives: { frameAncestors: ["'self'"], objectSrc: ["'none'"], baseUri: ["'self'"] },
+      directives: {
+        defaultSrc: helmet.contentSecurityPolicy.dangerouslyDisableDefaultSrc,
+        frameAncestors: ["'self'"],
+        objectSrc: ["'none'"],
+        baseUri: ["'self'"],
+      },
     },
     crossOriginEmbedderPolicy: false,
     crossOriginOpenerPolicy: false,
