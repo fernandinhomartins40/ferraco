@@ -114,8 +114,12 @@ async function startServer(): Promise<void> {
 
     // ✅ Inicializar WhatsApp Service (whatsapp-web.js)
     // Agora o QR code será emitido via Socket.IO imediatamente
-    logger.info('📱 Inicializando WhatsApp Web JS...');
-    await whatsappWebJSService.initialize();
+    // Em segundo plano: se o WhatsApp Web travar ao abrir, a API, a landing e
+    // o /health continuam no ar (antes o servidor só escutava depois disto).
+    logger.info('📱 Inicializando WhatsApp Web JS (em segundo plano)...');
+    whatsappWebJSService.initialize().catch((error) => {
+      logger.error('❌ Falha ao inicializar WhatsApp (API segue no ar):', error);
+    });
 
     // ⭐ Inicializar Auto-save Service do Chatbot (verifica a cada 2 minutos)
     chatbotAutosaveService.start(2);

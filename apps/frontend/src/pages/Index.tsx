@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { useParams } from "react-router-dom";
 import Header from "@/components/Header";
 import HeroSection from "@/components/HeroSection";
 import MarqueeSection from "@/components/MarqueeSection";
@@ -9,10 +10,15 @@ import ContactSection from "@/components/ContactSection";
 import Footer from "@/components/Footer";
 import LeadModal from "@/components/LeadModal";
 import WhatsAppFloatingButton from "@/components/WhatsAppFloatingButton";
+import ProductDetail from "@/components/ProductDetail";
+import { productSlug, productSlugFromHost } from "@/lib/productSlug";
 import api from "@/lib/apiClient";
 import type { LandingPageConfig } from "@/types/landingPage";
 
 const Index = () => {
+  // Produto vem de /produtos/:slug ou do subdomínio (<slug>.metalurgicaferraco.com.br)
+  const { slug: routeSlug } = useParams();
+  const slug = routeSlug?.toLowerCase() || productSlugFromHost();
   const [isLeadModalOpen, setIsLeadModalOpen] = useState(false);
   const [selectedProduct, setSelectedProduct] = useState<{ name?: string; id?: string }>({});
   const [customWhatsAppMessage, setCustomWhatsAppMessage] = useState<string | undefined>(undefined);
@@ -97,11 +103,20 @@ const Index = () => {
   return (
     <div className="min-h-screen">
       <Header onLeadModalOpen={() => openLeadModal()} config={config.header} />
-      <HeroSection onLeadModalOpen={openLeadModal} config={config.hero} />
-      <MarqueeSection config={config.marquee} />
-      <ProductsSection onLeadModalOpen={openLeadModal} config={config.products} />
-      <AboutSection onLeadModalOpen={openLeadModal} config={config.about} />
-      <ExperienceSection onLeadModalOpen={openLeadModal} config={config.experience} />
+      {slug ? (
+        <ProductDetail
+          product={config.products?.products?.find((p) => productSlug(p.name) === slug)}
+          onLeadModalOpen={openLeadModal}
+        />
+      ) : (
+        <>
+          <HeroSection onLeadModalOpen={openLeadModal} config={config.hero} />
+          <MarqueeSection config={config.marquee} />
+          <ProductsSection onLeadModalOpen={openLeadModal} config={config.products} />
+          <AboutSection onLeadModalOpen={openLeadModal} config={config.about} />
+          <ExperienceSection onLeadModalOpen={openLeadModal} config={config.experience} />
+        </>
+      )}
       <ContactSection onLeadModalOpen={openLeadModal} config={config.contact} />
       <Footer config={config.footer} />
 

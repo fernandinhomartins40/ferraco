@@ -502,24 +502,59 @@ class WhatsAppWebJSService {
     const correctNumber = await this.findCorrectPhoneNumber(to);
     logger.info(`📨 sendTextMessage - Número correto encontrado: "${correctNumber}"`);
 
-    return this.executeWithRetry(
+    const sentMsg = await this.executeWithRetry(
       async () => {
         logger.info(`📨 Enviando mensagem para ${correctNumber}`);
-        const sentMsg = await this.client!.sendMessage(correctNumber, message);
-        logger.info(`✅ Mensagem enviada: ${sentMsg.id._serialized}`);
-
-        return {
-          id: sentMsg.id._serialized,
-          ack: sentMsg.ack || 0,
-          timestamp: sentMsg.timestamp || Date.now(),
-          from: correctNumber,
-          body: message,
-        };
+        return this.client!.sendMessage(correctNumber, message);
       },
       `sendTextMessage para ${correctNumber}`,
       3, // 3 tentativas
       1000 // 1 segundo de delay inicial
     );
+
+    // Fora do retry de propósito: reenviar por ack lento duplicaria a mensagem.
+    const ack = await this.waitForServerAck(sentMsg);
+    if (ack < 0) {
+      throw new Error(`O WhatsApp recusou a mensagem para ${correctNumber} (ack=${ack}). Se repetir, o número pode estar restrito`);
+    }
+    if (ack === 0) {
+      logger.warn(`⏳ Mensagem ${sentMsg.id._serialized} ainda no reloginho após 15s (sem confirmação do servidor)`);
+    } else {
+      logger.info(`✅ Mensagem confirmada pelo servidor: ${sentMsg.id._serialized} (ack=${ack})`);
+    }
+
+    return {
+      id: sentMsg.id._serialized,
+      ack,
+      timestamp: sentMsg.timestamp || Date.now(),
+      from: correctNumber,
+      body: message,
+    };
+  }
+
+  /**
+   * Espera o servidor do WhatsApp confirmar a mensagem (ack >= 1) ou recusar (ack < 0).
+   * Devolve 0 se nada chegar no prazo: a mensagem ficou no "reloginho".
+   */
+  private async waitForServerAck(msg: WWebMessage, timeoutMs = 15000): Promise<number> {
+    if (msg.ack) return msg.ack; // -1 (erro) ou >= 1 já definidos; 0 = pendente
+    const id = msg.id._serialized;
+    const ack = await new Promise<number>((resolve) => {
+      const onAck = (m: WWebMessage, a: number) => {
+        if (m.id._serialized === id) finish(a);
+      };
+      const finish = (a: number) => {
+        clearTimeout(timer);
+        this.client?.off('message_ack', onAck);
+        resolve(a);
+      };
+      const timer = setTimeout(() => finish(0), timeoutMs);
+      this.client!.on('message_ack', onAck);
+    });
+    if (ack !== 0) return ack;
+    // O ack pode ter chegado antes do ouvinte ser registrado: confere o estado atual
+    const fresh = await this.client?.getMessageById(id).catch(() => null);
+    return fresh?.ack ?? 0;
   }
 
   /**

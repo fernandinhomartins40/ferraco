@@ -75,6 +75,14 @@ const App = () => {
               </Suspense>
             }
           />
+          <Route
+            path="/produtos/:slug"
+            element={
+              <Suspense fallback={<LoadingSpinner />}>
+                <Index />
+              </Suspense>
+            }
+          />
 
           {/* Chat Público */}
           <Route

@@ -29,6 +29,7 @@ import chatbotRoutes from './modules/chatbot/chatbot.routes';
 import kanbanColumnRoutes from './routes/kanbanColumn.routes';
 import uploadRoutes from './routes/upload.routes';
 import landingPageRoutes from './routes/landing-page.routes';
+import seoRoutes from './routes/seo.routes';
 import whatsappRoutes from './routes/whatsapp.routes';
 import whatsappDebugRoutes from './routes/whatsapp-debug.routes';
 import automationKanbanRoutes from './routes/automationKanban.routes';
@@ -158,6 +159,8 @@ export function createApp(): Application {
   app.use(`${API_PREFIX}/kanban-columns`, kanbanColumnRoutes);
   app.use(`${API_PREFIX}/upload`, uploadRoutes);
   app.use(`${API_PREFIX}/landing-page`, landingPageRoutes);
+  // HTML com SEO (home, /produtos/:slug, subdomínios de produto) e sitemap.xml
+  app.use(seoRoutes);
   app.use(`${API_PREFIX}/whatsapp`, whatsappRoutes);
   app.use(`${API_PREFIX}/whatsapp/debug`, whatsappDebugRoutes);
   app.use(`${API_PREFIX}/automation-kanban`, automationKanbanRoutes);

@@ -3,6 +3,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious } from "@/components/ui/carousel";
 import type { ProductsConfig } from "@/types/landingPage";
+import { productSlug } from "@/lib/productSlug";
 import * as LucideIcons from 'lucide-react';
 import canzilImage from "@/assets/canzil-product.jpg";
 import bezerreiroImage from "@/assets/bezerreiro-product.jpg";
@@ -105,7 +106,9 @@ const ProductsSection = ({ onLeadModalOpen, config }: ProductsSectionProps) => {
 
                 <CardHeader className="text-center pb-3 pt-4">
                   <CardTitle className="text-xl font-bold text-foreground mb-1">
-                    {product.name}
+                    <a href={`/produtos/${productSlug(product.name)}`} className="hover:text-primary hover:underline">
+                      {typeof product.name === 'string' ? product.name : (product.name as any)?.text}
+                    </a>
                   </CardTitle>
                   <CardDescription className="text-muted-foreground text-sm line-clamp-2">
                     {product.description}
@@ -169,7 +172,9 @@ const ProductsSection = ({ onLeadModalOpen, config }: ProductsSectionProps) => {
 
                     <CardHeader className="text-center pb-3 pt-4">
                       <CardTitle className="text-xl font-bold text-foreground mb-1">
-                        {product.name}
+                        <a href={`/produtos/${productSlug(product.name)}`} className="hover:text-primary hover:underline">
+                          {typeof product.name === 'string' ? product.name : (product.name as any)?.text}
+                        </a>
                       </CardTitle>
                       <CardDescription className="text-muted-foreground text-sm line-clamp-2">
                         {product.description}

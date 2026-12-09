@@ -93,6 +93,8 @@ export default defineConfig(({ mode }) => ({
       },
       workbox: {
         globPatterns: ['**/*.{js,css,html,ico,png,svg,woff2}'],
+        // Navegações para estes caminhos vão ao servidor, não ao index.html do cache
+        navigateFallbackDenylist: [/^\/sitemap\.xml$/, /^\/api\//, /^\/uploads\//],
         runtimeCaching: [
           {
             urlPattern: /^https:\/\/fonts\.googleapis\.com\/.*/i,

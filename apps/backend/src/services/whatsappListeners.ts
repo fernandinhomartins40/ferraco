@@ -26,7 +26,7 @@ export function setupWhatsAppListeners(client: Client, io: SocketIOServer): void
    */
   client.on('message', async (message: WWebMessage) => {
     try {
-      await handleIncomingMessage(message, io);
+      await handleIncomingMessage(client, message, io);
     } catch (error) {
       logger.error('❌ Erro ao processar mensagem:', error);
     }
@@ -293,14 +293,19 @@ export function setupWhatsAppListeners(client: Client, io: SocketIOServer): void
 /**
  * Processa mensagem recebida
  */
-async function handleIncomingMessage(message: WWebMessage, io: SocketIOServer): Promise<void> {
+async function handleIncomingMessage(client: Client, message: WWebMessage, io: SocketIOServer): Promise<void> {
   // Ignorar mensagens enviadas por nós
   if (message.fromMe) {
     return;
   }
 
+  // O WhatsApp entrega parte das mensagens com remetente `<id>@lid` em vez do
+  // telefone. Antes elas eram descartadas aqui; agora viram `<telefone>@c.us`
+  // para o bot e para achar o lead. A sala do Socket.IO segue o id original.
+  const senderId = await resolveSenderId(client, message.from);
+
   // ✅ VALIDAÇÃO: Ignorar mensagens inválidas/sistema
-  if (!message.from || !isValidWhatsAppId(message.from)) {
+  if (!senderId || !isValidWhatsAppId(senderId)) {
     logger.debug(`🚫 Mensagem ignorada - ID inválido: ${message.from}`);
     return;
   }
@@ -350,7 +355,8 @@ async function handleIncomingMessage(message: WWebMessage, io: SocketIOServer): 
     status: mapAckToStatus(message.ack),
     contact: {
       id: contact?.id?._serialized || message.from,
-      phone: contact?.number || message.from.replace('@c.us', '').replace('@g.us', ''),
+      // Telefone sempre do remetente resolvido: em contatos @lid, `contact.number` pode ser o próprio lid
+      phone: senderId.replace('@c.us', ''),
       name: contact?.name || contact?.pushname || contact?.number || message.from,
     },
     chat: {
@@ -370,7 +376,7 @@ async function handleIncomingMessage(message: WWebMessage, io: SocketIOServer): 
 
   // Processar com bot do WhatsApp (se houver sessão ativa)
   try {
-    await whatsappBotService.processUserMessage(message.from, message.body || '');
+    await whatsappBotService.processUserMessage(senderId, message.body || '');
   } catch (error) {
     // Falha silenciosa - não há sessão de bot ativa para este contato
     logger.debug('Mensagem não processada pelo bot (sem sessão ativa)');
@@ -442,6 +448,22 @@ async function saveCommunicationToDatabase(message: any): Promise<void> {
   } catch (error) {
     logger.error('❌ Erro ao salvar comunicação:', error);
   }
+}
+
+/**
+ * Converte remetente `@lid` para `<telefone>@c.us`. Outros ids voltam iguais.
+ * Sem telefone conhecido devolve null (a mensagem é ignorada, como antes).
+ */
+export async function resolveSenderId(client: Client, from: string): Promise<string | null> {
+  if (!from?.endsWith('@lid')) return from;
+  try {
+    const [entry] = await client.getContactLidAndPhone([from]);
+    if (entry?.pn?.endsWith('@c.us')) return entry.pn;
+  } catch (error) {
+    logger.warn(`⚠️  Não foi possível converter ${from} em telefone: ${error}`);
+  }
+  logger.warn(`⚠️  Mensagem de ${from} sem telefone conhecido — ignorada`);
+  return null;
 }
 
 /**
