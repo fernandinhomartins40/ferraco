@@ -258,6 +258,8 @@ class WhatsAppWebJSService {
       logger.error('❌ Erro ao inicializar WhatsApp:', error);
       // ✅ FIX: Sempre resetar flag em caso de erro
       this.isInitializing = false;
+      // Fecha o Chromium: sem isto cada tentativa falha deixava um navegador órfão
+      await this.client?.destroy().catch(() => {});
       this.client = null;
       this.clearQRTimers();
       throw error;
