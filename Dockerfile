@@ -21,7 +21,8 @@ RUN apk add --no-cache bash
 
 # PUPPETEER_SKIP_CHROMIUM_DOWNLOAD permanece OBRIGATÓRIO aqui: sem ele o
 # `npm ci` baixaria o Chromium do próprio Puppeteer (~170 MB), anulando o ganho.
-ENV PUPPETEER_SKIP_CHROMIUM_DOWNLOAD=true
+# PUPPETEER_SKIP_DOWNLOAD e o nome no Puppeteer >= 22 (whatsapp-web.js 1.34.8 usa o 24)
+ENV PUPPETEER_SKIP_CHROMIUM_DOWNLOAD=true PUPPETEER_SKIP_DOWNLOAD=true
 
 # Cache busting: usar BUILD_TIMESTAMP para forçar rebuild
 RUN echo "Build timestamp: ${BUILD_TIMESTAMP}" && \
@@ -100,6 +101,7 @@ RUN apk add --no-cache \
 
 # Variáveis de ambiente para Puppeteer
 ENV PUPPETEER_SKIP_CHROMIUM_DOWNLOAD=true \
+    PUPPETEER_SKIP_DOWNLOAD=true \
     PUPPETEER_EXECUTABLE_PATH=/usr/bin/chromium-browser
 
 # Copiar backend completo com node_modules do builder
