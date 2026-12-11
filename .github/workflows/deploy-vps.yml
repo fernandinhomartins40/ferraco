@@ -25,6 +25,42 @@ env:
 
 jobs:
   # ===========================================================================
+  # Validacao antes do build: tipos do backend e do pacote shared e testes
+  # unitarios do backend. Sem isto o deploy publicava sem rodar teste nenhum.
+  # O teste de integracao de recorrencia precisa de banco e fica de fora.
+  # ===========================================================================
+  validate:
+    name: ✅ Tipos e testes
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+
+    steps:
+    - name: 📥 Checkout
+      uses: actions/checkout@v4
+
+    - name: 🔧 Setup Node
+      uses: actions/setup-node@v4
+      with:
+        node-version: '20'
+        cache: npm
+
+    - name: 📦 Instalar dependencias
+      run: npm ci --no-audit --no-fund
+
+    - name: 🔧 Gerar cliente Prisma
+      run: npm run prisma:generate
+
+    - name: 🔍 Tipos (backend e shared)
+      run: |
+        npm run type-check --workspace=@ferraco/backend
+        npm run type-check --workspace=@ferraco/shared
+
+    - name: 🧪 Testes unitarios do backend
+      run: npm test --workspace=@ferraco/backend -- --ci --testPathIgnorePatterns integration
+
+  # ===========================================================================
   # T-12 · BUILD NO RUNNER (F-03, F-27, F-66, F-67, F-68, F-31, F-32)
   # ===========================================================================
   # Antes: a imagem era construida DENTRO da VPS, a cada deploy, com --no-cache.
@@ -40,6 +76,7 @@ jobs:
   # ===========================================================================
   build:
     name: 🏗️ Build e push para GHCR
+    needs: validate
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:
