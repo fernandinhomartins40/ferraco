@@ -219,7 +219,8 @@ Required secrets in GitHub Actions:
 - `JWT_SECRET` - Production JWT secret (min 32 chars)
 
 ### Domains
-- Official site: `https://base.metalurgicaferraco.com.br` (www and root 301 to it; host nginx vhost `/etc/nginx/sites-available/ferraco`)
+- Official site: `https://base.metalurgicaferraco.com.br` (root 301 to it; host nginx vhost `/etc/nginx/sites-available/ferraco`; cert `metalurgicaferraco.com.br` covers only root + base)
+- `www` is NOT ours since 15/12/2026: CNAME to `geo.meltin.com.br` (client's agency site, Cloudflare custom hostname + `_acme-challenge.www`/`_cf-custom-hostname.www` TXT). Never point www back to the VPS or add it to our cert
 - Product pages: `/produtos/<slug>` and `<slug>.metalurgicaferraco.com.br` (DNS wildcard `*` at Hostinger; cert `ferraco-produtos` kept by `scripts/vps/ferraco-product-certs.sh` via cron on the host)
 - SEO HTML (title/og/canonical) and `sitemap.xml` come from `apps/backend/src/routes/seo.routes.ts`; slug = product name without accents
 
